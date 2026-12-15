@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand: #2f6b4f;
+  --color-brand-dark: #245540;
+  --color-soft: #eaf4ee;
+  --color-line: #d9e7de;
+  --color-ink: #22322a;
+  --color-muted: #5c6e63;
+  --color-page: #f6f8f6;
+  --color-hint: #fff6e2;
+  --color-hint-ink: #7a4e0d;
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-page text-ink text-[15px] leading-snug font-sans; }
+  button { @apply cursor-pointer; }
+  button:disabled { @apply cursor-not-allowed opacity-50; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand; }
+  h1 { @apply text-xl font-extrabold; }
+  h2 { @apply text-lg font-extrabold text-brand; }
+}
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-white p-4; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 font-bold text-white hover:bg-brand-dark; }
+  .btn-ghost { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-[1.5px] border-brand bg-white px-4 font-bold text-brand hover:bg-soft; }
+  .btn-text { @apply inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-brand underline-offset-2 hover:underline; }
+  .chip { @apply inline-flex min-h-10 items-center gap-1.5 rounded-full border-[1.5px] border-line bg-white px-3.5 text-sm font-semibold hover:border-brand; }
+  .chip-on { @apply border-brand bg-brand text-white; }
+  .pill { @apply rounded-full bg-soft px-2.5 py-0.5 text-xs font-bold text-brand; }
+  .hint { @apply rounded-lg bg-hint px-3 py-2 text-[13px] text-hint-ink; }
+  .field { @apply flex flex-col gap-1 text-sm font-semibold text-muted; }
+  .input { @apply min-h-11 w-full rounded-xl border-[1.5px] border-line bg-white px-3 text-base font-normal text-ink; }
+  .step { @apply grid size-10 shrink-0 place-items-center rounded-lg bg-soft text-lg font-bold text-brand hover:bg-line; }
+}
+
+dialog { @apply m-auto max-h-[88dvh] w-[min(36rem,calc(100vw-1rem))] flex-col rounded-2xl bg-white p-0 text-ink; }
+dialog[open] { display: flex; }
+dialog::backdrop { background: rgb(20 35 28 / 0.45); }
+@media (max-width: 640px) {
+  dialog { @apply mb-0 w-full max-w-full rounded-b-none; }
+}
