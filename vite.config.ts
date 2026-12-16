@@ -1,6 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // Lo que empiece así queda visible en el navegador. Van los nombres completos, no 'SUPABASE_',
@@ -15,13 +15,26 @@ function rejectSecretKey(key = '') {
   }
 }
 
+/** Identifica el despliegue: la app compara el suyo con el de `/version.json` (ver src/version.ts). */
+const appVersion = () => process.env.VERCEL_GIT_COMMIT_SHA || `build-${Date.now()}`;
+const versionFile = (version: string): Plugin => ({
+  name: 'version-file',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version }) });
+  },
+});
+
 export default defineConfig(({ mode }) => {
   rejectSecretKey(loadEnv(mode, process.cwd(), PUBLIC_ENV).SUPABASE_ANON_KEY);
+  const version = appVersion();
   return {
+    define: { __APP_VERSION__: JSON.stringify(version) },
     envPrefix: PUBLIC_ENV,
     plugins: [
       react(),
       tailwindcss(),
+      versionFile(version),
       VitePWA({
         registerType: 'autoUpdate',
         manifest: {

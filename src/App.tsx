@@ -1,10 +1,13 @@
 import type { Session } from '@supabase/supabase-js';
-import { useEffect, useMemo, useState } from 'react';
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { createCloudRepo } from './data/cloudRepo';
 import { createLocalRepo } from './data/localRepo';
 import { supabase } from './data/supabase';
+import { FeedbackForm } from './components/Feedback';
+import { UpdateNotice } from './components/UpdateNotice';
 import { AcceptInvitation, Login } from './pages/Auth';
+import { Changelog, hasNews } from './pages/Changelog';
 import { Foods } from './pages/Foods';
 import { History } from './pages/History';
 import { People } from './pages/People';
@@ -27,13 +30,33 @@ function Status() {
   return <div role="alert" className="hint mb-3 flex items-center justify-between gap-2">{text}<button className="btn-text" onClick={s.retry}>Reintentar</button></div>;
 }
 
+function TopBar({ news }: { news: boolean }) {
+  const [opining, setOpining] = useState(false);
+  return (
+    <header className="mb-2 flex items-center justify-between gap-2">
+      <Link to="/" className="font-extrabold text-brand">Mis Raciones</Link>
+      <div className="flex">
+        <Link to="/novedades" className="btn-text text-sm">
+          Novedades{news && <span className="size-2 rounded-full bg-[#ec4647]"><span className="sr-only">(hay cambios nuevos)</span></span>}
+        </Link>
+        {supabase && <button className="btn-text text-sm" onClick={() => setOpining(true)}>Opinar</button>}
+      </div>
+      {opining && <FeedbackForm onClose={() => setOpining(false)} />}
+    </header>
+  );
+}
+
 function Shell({ session }: { session: Session | null }) {
+  const s = useStore();
+  const [news, setNews] = useState(hasNews);
+  const seen = useCallback(() => setNews(false), []);
   const signOut = async () => {
     if (session) localStorage.removeItem(cacheKey(session.user.id));
     await supabase!.auth.signOut({ scope: 'local' });
   };
   return (
-    <div className="mx-auto max-w-3xl px-3 pt-4 pb-24 sm:pb-10">
+    <div className="mx-auto max-w-3xl px-3 pt-2 pb-24 sm:pb-10">
+      <TopBar news={news} />
       <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] sm:static sm:mb-5 sm:rounded-2xl sm:border">
         <div className="mx-auto grid max-w-3xl grid-cols-5">
           {NAV.map((n) => (
@@ -45,6 +68,7 @@ function Shell({ session }: { session: Session | null }) {
         </div>
       </nav>
       <main>
+        <UpdateNotice busy={s.saving.pending > 0} />
         <Status />
         <Routes>
           <Route path="/" element={<Today />} />
@@ -52,6 +76,7 @@ function Shell({ session }: { session: Session | null }) {
           <Route path="/alimentos" element={<Foods />} />
           <Route path="/personas" element={<People />} />
           <Route path="/ajustes" element={<Settings onSignOut={session ? signOut : undefined} email={session?.user.email} />} />
+          <Route path="/novedades" element={<Changelog onSeen={seen} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
@@ -72,10 +97,13 @@ function Root() {
   if (session === undefined) return null;
   if (!repo)
     return (
-      <Routes>
-        <Route path="/invitacion/:code" element={<AcceptInvitation />} />
-        <Route path="*" element={<Login />} />
-      </Routes>
+      <>
+        <UpdateNotice />
+        <Routes>
+          <Route path="/invitacion/:code" element={<AcceptInvitation />} />
+          <Route path="*" element={<Login />} />
+        </Routes>
+      </>
     );
   return <StoreProvider key={userId ?? 'local'} repo={repo} userId={userId}><Shell session={session} /></StoreProvider>;
 }

@@ -38,19 +38,73 @@ test('elegir el almuerzo, recargar y verlo en el historial', async ({ page }) =>
   await expect(page.getByText('Pechuga de pollo o pavo').first()).toBeVisible();
 });
 
-test('cada quien con su plato y alguien que no come', async ({ page }) => {
-  await page.getByRole('button', { name: 'Cada quien lo suyo' }).click();
-  await pick(page, 'Almidón', ['Arroz blanco']);
-  await page.getByRole('button', { name: 'Plato de Luis' }).click();
-  await pick(page, 'Almidón', ['Pan de panadería']);
+const ver = (page: Page, who: string) => page.getByRole('group', { name: 'Ver a' }).getByRole('button', { name: who }).click();
+
+test('cada quien con su plato, desde su propia pantalla', async ({ page }) => {
   const starch = page.getByRole('region', { name: 'Almidón' });
-  await expect(starch).toContainText('Pan de panadería');
+  await pick(page, 'Almidón', ['Arroz blanco']);
+  await ver(page, 'Luis');
+  await expect(page.getByRole('region', { name: 'Ana', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Quitar Arroz blanco' }).click();
+  await pick(page, 'Almidón', ['Pan de panadería']);
   await expect(starch).not.toContainText('Arroz blanco');
-  await page.screenshot({ path: 'test-results/separado.png', fullPage: true });
-  await page.getByRole('group', { name: 'Plato de' }).getByRole('button', { name: 'Plato de Ana' }).click();
+  await page.screenshot({ path: 'test-results/persona-sola.png', fullPage: true });
+  await ver(page, 'Ana');
   await expect(starch).toContainText('Arroz blanco');
-  await page.getByRole('button', { name: 'Luis', exact: true }).click();
-  await expect(page.getByText('Resumen del día').locator('..')).not.toContainText('Pan de panadería');
+  await expect(starch).not.toContainText('Pan de panadería');
+  // al recargar sigue en la misma persona y comida
+  await page.reload();
+  await expect(starch).toContainText('Arroz blanco');
+  await expect(page.getByRole('heading', { name: 'Resumen del día de Ana' })).toBeVisible();
+  await ver(page, 'Todos');
+  await expect(starch).toContainText('Arroz blanco');
+  await expect(starch).toContainText('Pan de panadería');
+  await page.screenshot({ path: 'test-results/separado.png', fullPage: true });
+  await ver(page, 'Luis');
+  await page.getByRole('button', { name: 'Lo mismo que Ana' }).click();
+  await expect(starch).toContainText('Arroz blanco');
+  await expect(page.getByRole('button', { name: 'Lo mismo que Ana' })).toHaveCount(0);
+});
+
+test('elegir para cada quien sin salir de la lista', async ({ page }) => {
+  await page.getByRole('button', { name: 'Elegir Almidón' }).click();
+  const dialog = page.getByRole('dialog');
+  const para = dialog.getByRole('group', { name: 'Para' });
+  await para.getByRole('button', { name: 'Ana' }).click();
+  await dialog.getByRole('button', { name: 'Papa', exact: true }).click();
+  await page.getByRole('button', { name: 'Listo' }).click();
+  const starch = page.getByRole('region', { name: 'Almidón' });
+  await expect(page.getByRole('tab', { name: /Almuerzo/ })).toContainText('falta Luis');
+  await starch.getByRole('button', { name: 'Elegir almidón para Luis' }).click();
+  await dialog.getByRole('button', { name: 'Yuca', exact: true }).click();
+  await para.getByRole('button', { name: 'Todos' }).click();
+  await expect(dialog.getByRole('button', { name: 'Ana: Papa' })).toHaveAttribute('aria-pressed', 'false');
+  await page.screenshot({ path: 'test-results/elegir.png' });
+  await page.getByRole('button', { name: 'Listo' }).click();
+  await expect(page.getByRole('tab', { name: /Almuerzo/ })).toContainText('elegida');
+  await expect(starch).toContainText('Papa');
+  await expect(starch).toContainText('Yuca');
+});
+
+test('alguien que no come en casa', async ({ page }) => {
+  await pick(page, 'Almidón', ['Arroz blanco']);
+  await ver(page, 'Luis');
+  await page.getByRole('button', { name: 'No come en casa' }).click();
+  await expect(page.getByRole('region', { name: 'Almidón' })).toHaveCount(0);
+  await ver(page, 'Todos');
+  await expect(page.getByText('No come en casa: Luis.')).toBeVisible();
+  const summary = page.getByRole('heading', { name: 'Resumen del día' }).locator('..');
+  await expect(summary).toContainText('Ana');
+  await expect(summary).not.toContainText('Luis');
+});
+
+test('novedades por fecha y categoría', async ({ page }) => {
+  await page.getByRole('link', { name: 'Novedades (hay cambios nuevos)' }).click();
+  await expect(page.getByRole('heading', { name: '15 de diciembre de 2026' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Comidas' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/novedades.png', fullPage: true });
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Novedades', exact: true })).toBeVisible();
 });
 
 test('el entreno es de cada persona', async ({ page }) => {
@@ -112,7 +166,7 @@ test('no arma un plan con una meta de bajo peso', async ({ page }) => {
 });
 
 test('ninguna pantalla se desborda a lo ancho', async ({ page }) => {
-  for (const path of ['/', '/historial', '/alimentos', '/alimentos?ver=libres', '/personas', '/ajustes']) {
+  for (const path of ['/', '/historial', '/alimentos', '/alimentos?ver=libres', '/personas', '/ajustes', '/novedades']) {
     await page.goto(path);
     await expect(page.getByRole('main')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);

@@ -8,7 +8,8 @@ import { useStore } from '../store';
 import { BLOCK_TEXT } from './PersonForm';
 import { Dot, parseNumber } from './ui';
 
-export function PersonCard({ person, date, day, onWeight, onTraining }: { person: Person; date: string; day: DayPlan | null; onWeight: (kg: number) => void; onTraining: (on: boolean) => void }) {
+/** `compact`: sin raciones del día ni meta, para ver a varias personas a la vez. */
+export function PersonCard({ person, date, day, compact, onWeight, onTraining }: { person: Person; date: string; day: DayPlan | null; compact: boolean; onWeight: (kg: number) => void; onTraining: (on: boolean) => void }) {
   const s = useStore();
   const kg = s.weightOn(person, date);
   const [text, setText] = useState(decimal(kg));
@@ -53,16 +54,16 @@ export function PersonCard({ person, date, day, onWeight, onTraining }: { person
         </p>
       )}
       {block && <p className="hint mt-2">{BLOCK_TEXT[block]}</p>}
-      {totals && (
+      {totals && !compact && (
         <div className="mt-2.5 flex flex-wrap gap-1">
           {GROUPS.filter((g) => totals[g] > 0).map((g) => <span key={g} className="pill">{fraction(totals[g])} {groupLabel(g, totals[g])}</span>)}
         </div>
       )}
-      <p className="mt-2 text-[13px] text-muted">
+      {!compact && <p className="mt-2 text-[13px] text-muted">
         {lost >= 0.1 && `${decimal(lost)} kg menos que al empezar. `}
         {person.goal === 'lose' && (effectiveGoal(person, kg) === 'maintain' ? 'Llegó a la meta: ahora el plan es para mantener.' : `Faltan ${decimal(left)} kg para ${decimal(person.goalKg)}.`)}
         {person.goal === 'maintain' && 'Plan para mantener.'}
-      </p>
+      </p>}
     </section>
   );
 }

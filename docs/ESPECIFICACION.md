@@ -29,7 +29,7 @@ La app **no calcula** planes para menores de 18 años, ni para bajar de peso con
 
 Una **cuenta** pertenece a un **hogar**. Las **personas** son del hogar y no necesitan cuenta. Cada comida guarda lo elegido y las cantidades calculadas en ese momento, así el historial no cambia si después cambia el perfil.
 
-Si dos cuentas editan la misma comida a la vez, queda el último cambio.
+Cada persona tiene su plato. Al guardar se une con lo que ya está en la base: solo se reemplaza el plato de quien se cambió en ese dispositivo, así dos cuentas pueden elegir a la vez. Si ambas cambian el plato de la misma persona, queda el último cambio.
 
 ## V2
 

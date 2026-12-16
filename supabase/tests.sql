@@ -66,4 +66,29 @@ select pg_temp.fails(format($$insert into public.weight_logs (person_id, date, k
 with x as (update public.people set name = 'X' returning 1) select pg_temp.ok((select count(*) = 0 from x), 'otra casa: no modifica');
 with x as (delete from public.people returning 1) select pg_temp.ok((select count(*) = 0 from x), 'otra casa: no borra');
 reset role;
+
+-- opiniones: :a administra, :b es de su hogar y :c de otro
+select pg_temp.login(:b);
+set role authenticated;
+insert into public.feedback (kind, message, page) values ('idea', 'Quiero una lista de compras', '/');
+select pg_temp.ok((select user_id = :b and email = :b || '@ejemplo.test' and not done from public.feedback), 'la opinión queda a nombre de quien la manda');
+select pg_temp.fails(format($$insert into public.feedback (kind, message, user_id) values ('idea', 'hola', '%s')$$, :a), 'nadie opina a nombre de otro');
+select pg_temp.fails($$insert into public.feedback (kind, message, email) values ('idea', 'hola', 'x@x.x')$$, 'el correo no se inventa');
+select pg_temp.fails($$insert into public.feedback (kind, message) values ('idea', '   ')$$, 'no se mandan vacías');
+with x as (update public.feedback set done = true returning 1) select pg_temp.ok((select count(*) = 0 from x), 'sin administrar no se marcan');
+select pg_temp.fails('delete from public.feedback', 'no se borran desde la app');
+reset role;
+select pg_temp.login(:c);
+set role authenticated;
+select pg_temp.ok((select count(*) = 0 from public.feedback), 'no se ven las de otras cuentas');
+reset role;
+set role anon;
+select pg_temp.fails($$insert into public.feedback (kind, message) values ('idea', 'spam')$$, 'sin cuenta no se opina');
+select pg_temp.fails('select * from public.feedback', 'sin cuenta no se leen');
+reset role;
+select pg_temp.login(:a);
+set role authenticated;
+with x as (update public.feedback set done = true returning 1) select pg_temp.ok((select count(*) = 1 from x), 'quien administra las ve y las marca');
+select pg_temp.fails($$update public.feedback set message = 'otra'$$, 'ni administrando se cambia el texto');
+reset role;
 \echo TODO OK

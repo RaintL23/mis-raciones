@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import type { Person } from '../lib/types';
 
 export function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -45,6 +46,23 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           {o.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Todos o una sola persona (null: todos). */
+export function PersonSwitch({ people, value, onChange, label }: { people: Person[]; value: string | null; onChange: (id: string | null) => void; label: string }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-0.5 rounded-xl border-[1.5px] border-line bg-white p-0.5">
+      {[null, ...people].map((p) => {
+        const on = value === (p?.id ?? null);
+        return (
+          <button key={p?.id ?? 'todos'} type="button" aria-pressed={on} className={`inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] px-3 text-sm font-bold ${on ? 'bg-brand text-white' : 'text-muted'}`} onClick={() => onChange(p?.id ?? null)}>
+            {p && <span className="rounded-full bg-white p-0.5 leading-none"><Dot color={p.color} /></span>}
+            <span className="truncate">{p?.name ?? 'Todos'}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

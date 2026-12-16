@@ -3,6 +3,7 @@ import type { Base, Repo } from './data/repo';
 import { SaveQueue } from './data/saveQueue';
 import { CATALOG } from './lib/catalog';
 import { addDays, today } from './lib/dates';
+import { mergeMeal } from './lib/plates';
 import { isMealEmpty } from './lib/portions';
 import type { Food, MealId, MealLog, Person, WeightLog } from './lib/types';
 
@@ -35,7 +36,8 @@ interface Store extends State {
   deleteWeight(personId: string, date: string): void;
   setTraining(personId: string, date: string, on: boolean): void;
   saveFood(f: Food): void;
-  saveMeal(m: MealLog): void;
+  /** `touched`: personas cuyo plato cambió; las demás conservan lo que haya guardado */
+  saveMeal(m: MealLog, touched: string[]): void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -58,6 +60,7 @@ export function StoreProvider({ repo, userId, children }: { repo: Repo; userId: 
   queueRef.current ??= new SaveQueue(setSaving);
   const queue = queueRef.current;
   const edits = useRef(0);
+  const unsavedMeals = useRef(new Map<string, { log: MealLog; touched: Set<string> }>());
   const from = useRef(addDays(today(), -WINDOW));
   const cache = userId ? cacheKey(userId) : null;
 
@@ -172,19 +175,26 @@ export function StoreProvider({ repo, userId, children }: { repo: Repo; userId: 
         ),
       saveFood: (f) =>
         edit(`food|${f.id}`, (s) => ({ ...s, foods: replace(s.foods, f, (x) => x.id === f.id) }), () => repo.saveFood(f)),
-      saveMeal: (m) => {
+      saveMeal: (m, touched) => {
         const key = mealKey(m.date, m.meal);
-        const empty = isMealEmpty(m.data) && !m.data.absent.length && m.data.mode === 'shared';
-        edit(
-          `meal|${key}`,
-          (s) => {
-            const meals = { ...s.meals };
-            if (empty) delete meals[key];
-            else meals[key] = m;
-            return { ...s, meals };
-          },
-          () => (empty ? repo.deleteMeal(m.date, m.meal) : repo.saveMeal(m)),
-        );
+        const isEmpty = (x: MealLog) => isMealEmpty(x.data) && !x.data.absent.length;
+        const put = (st: State, x: MealLog) => {
+          const meals = { ...st.meals };
+          if (isEmpty(x)) delete meals[key];
+          else meals[key] = x;
+          return { ...st, meals };
+        };
+        const change = { log: m, touched: new Set([...(unsavedMeals.current.get(key)?.touched ?? []), ...touched]) };
+        unsavedMeals.current.set(key, change);
+        const ids = state.people.filter((p) => !p.archived).map((p) => p.id);
+        edit(`meal|${key}`, (st) => put(st, m), async () => {
+          const saved = (await repo.loadMeals(m.date, m.date)).find((x) => x.meal === m.meal);
+          const merged = mergeMeal(saved, m, change.touched, ids);
+          await (isEmpty(merged) ? repo.deleteMeal(m.date, m.meal) : repo.saveMeal(merged));
+          if (unsavedMeals.current.get(key) !== change) return;
+          unsavedMeals.current.delete(key);
+          if (merged !== m) setState((st) => st && put(st, merged));
+        });
       },
     };
   }, [state, stale, saving, repo, queue, reload]);

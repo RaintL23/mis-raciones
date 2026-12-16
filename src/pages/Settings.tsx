@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { FeedbackInbox } from '../components/Feedback';
 import { exportBackup, importBackup } from '../data/repo';
 import { supabase } from '../data/supabase';
 import { today } from '../lib/dates';
@@ -40,7 +41,7 @@ export function Settings({ onSignOut, email }: { onSignOut?: () => Promise<void>
   return (
     <div className="grid grid-cols-1 gap-4">
       <h1>Ajustes</h1>
-      {s.kind === 'cloud' ? <Invitations /> : (
+      {s.kind === 'cloud' ? <><Invitations /><FeedbackInbox /></> : (
         <p className="hint">Modo local: los datos quedan solo en este navegador. Descarga un respaldo para llevarlos a otro dispositivo.</p>
       )}
       <section className="card">

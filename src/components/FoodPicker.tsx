@@ -1,13 +1,26 @@
 import { useMemo, useState } from 'react';
 import { GROUP_NAME } from '../lib/constants';
 import { searchFoods } from '../lib/portions';
-import type { Group } from '../lib/types';
+import type { Group, Person } from '../lib/types';
 import { useStore } from '../store';
 import { FoodForm } from './FoodForm';
-import { Modal } from './ui';
+import { Dot, Modal, PersonSwitch } from './ui';
+
+interface Props {
+  group: Group;
+  /** quienes comen; `who` null elige para todos */
+  people: Person[];
+  who: string | null;
+  has: (personId: string, foodId: string) => boolean;
+  onWho: (who: string | null) => void;
+  onToggle: (foodId: string) => void;
+  onClose: () => void;
+}
 
 /** Elegir uno o varios alimentos de un grupo. Lo más usado sale primero. */
-export function FoodPicker({ group, selected, onToggle, onClose }: { group: Group; selected: string[]; onToggle: (id: string) => void; onClose: () => void }) {
+export function FoodPicker({ group, people, who, has, onWho, onToggle, onClose }: Props) {
+  const targets = people.filter((p) => !who || p.id === who);
+  const isOn = (food: string) => targets.every((p) => has(p.id, food));
   const s = useStore();
   const [q, setQ] = useState('');
   const [creating, setCreating] = useState(false);
@@ -33,7 +46,7 @@ export function FoodPicker({ group, selected, onToggle, onClose }: { group: Grou
         initial={{ n: q.trim(), group }}
         onClose={() => setCreating(false)}
         onSaved={(f) => {
-          if (f.group === group && !selected.includes(f.id)) onToggle(f.id);
+          if (f.group === group && !isOn(f.id)) onToggle(f.id);
           setCreating(false);
           setQ('');
         }}
@@ -51,13 +64,17 @@ export function FoodPicker({ group, selected, onToggle, onClose }: { group: Grou
         </>
       }
     >
+      {people.length > 1 && <div className="mb-3"><PersonSwitch label="Para" people={people} value={who} onChange={onWho} /></div>}
       <input className="input mb-3" type="search" placeholder="Buscar…" aria-label="Buscar alimento" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex flex-wrap gap-2">
         {found.map((f) => {
-          const on = selected.includes(f.id);
+          const on = isOn(f.id);
+          // en «Todos», marca de quién es lo que solo lleva alguien
+          const some = on ? [] : targets.filter((p) => has(p.id, f.id));
           return (
             <button key={f.id} className={`chip ${on ? 'chip-on' : ''}`} aria-pressed={on} onClick={() => onToggle(f.id)}>
               {on && <span aria-hidden>✓</span>}
+              {some.map((p) => <span key={p.id}><Dot color={p.color} /><span className="sr-only">{p.name}: </span></span>)}
               {f.n}
             </button>
           );
