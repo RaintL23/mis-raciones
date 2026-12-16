@@ -10,8 +10,8 @@ const editions = [
   { port: 4174, dir: 'dist-e2e/cloud', url: 'http://supabase.test', key: 'clave-de-prueba' },
 ];
 for (const e of editions) {
-  process.env.VITE_SUPABASE_URL = e.url;
-  process.env.VITE_SUPABASE_ANON_KEY = e.key;
+  process.env.SUPABASE_URL = e.url;
+  process.env.SUPABASE_ANON_KEY = e.key;
   await build({ logLevel: 'error', build: { outDir: e.dir } });
 }
 for (const { port, dir } of editions) {

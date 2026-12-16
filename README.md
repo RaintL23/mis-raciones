@@ -39,7 +39,7 @@ Sin configurar nada funciona en **modo local**: no pide cuenta y los datos queda
 ### 2. Vercel
 
 1. Importa este repositorio en [vercel.com/new](https://vercel.com/new). Detecta Vite solo.
-2. Agrega las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, con los datos de **Project Settings → API**. Usa la clave pública (*anon* o *publishable*), nunca la *service_role*.
+2. Agrega las variables `SUPABASE_URL` y `SUPABASE_ANON_KEY`, con los datos de **Project Settings → API**. Usa la clave pública (*anon* o *publishable*), nunca la *service_role*.
 3. Despliega y abre `https://tu-app.vercel.app/invitacion/CODIGO` con el código del paso anterior.
 
 Desde **Ajustes** se invita a más cuentas, al mismo hogar o a uno nuevo. Cada enlace vale 7 días y un solo uso.
